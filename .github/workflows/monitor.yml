@@ -1,0 +1,53 @@
+name: Witness and Lock 2 monitor
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions: {contents: write, issues: write, statuses: read, pull-requests: read}
+concurrency: qg-monitor
+jobs:
+  monitor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Verify checkpoints, consistency and signed VSAs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 https://github.com/yimnai-dev/qg-gate/releases/download/tools-e54471a19a25d5356e423729/qg-monitor -o "$RUNNER_TEMP/qg-monitor"
+          echo "2b2523f892c481db52d8bcaf4e3df8c7d83767dab9377e7da5721d32d0336756  $RUNNER_TEMP/qg-monitor" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/qg-monitor"
+          "$RUNNER_TEMP/qg-monitor" 2>&1 | tee "$RUNNER_TEMP/findings"
+      - name: Commit verified checkpoints even if a different check failed
+        if: "!cancelled()"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          compgen -G "checkpoints/*.txt" >/dev/null || exit 0
+          git add -- checkpoints/*.txt
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record witnessed checkpoints'
+            git -c credential.helper='!gh auth git-credential' push origin HEAD:main
+          fi
+      - name: Open or update the monitor incident
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title='QuantumGuard monitor detected a problem'
+          body="$RUNNER_TEMP/incident"
+          echo "Review $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$body"
+          if test -f "$RUNNER_TEMP/findings"; then
+            head -c 10000 "$RUNNER_TEMP/findings" | sed 's/^/    /' >> "$body"
+          fi
+          issue=$(gh issue list --state open --json number,title --jq '.[] | select(.title=="QuantumGuard monitor detected a problem") | .number' | head -1)
+          if test -n "$issue"; then
+            gh issue comment "$issue" --body-file "$body"
+          else
+            gh issue create --title "$title" --body-file "$body"
+          fi
