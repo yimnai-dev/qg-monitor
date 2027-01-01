@@ -19,7 +19,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          curl -fsSL --retry 3 https://github.com/yimnai-dev/qg-gate/releases/download/tools-5e56c893a769ec8e9bc2dad1/qg-monitor -o "$RUNNER_TEMP/qg-monitor"
+          curl -fsSL --retry 3 https://github.com/yimnai-dev/qg-gate/releases/download/tools-2fe5daa649e4a4b3691e0355/qg-monitor -o "$RUNNER_TEMP/qg-monitor"
           echo "820a0c3412fa2d0cae9071c19079aceb514b654a9a887447d38b41ab9d11fd7f  $RUNNER_TEMP/qg-monitor" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/qg-monitor"
           "$RUNNER_TEMP/qg-monitor" 2>&1 | tee "$RUNNER_TEMP/findings"
