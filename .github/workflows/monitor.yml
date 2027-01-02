@@ -19,8 +19,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          curl -fsSL --retry 3 https://github.com/yimnai-dev/qg-gate/releases/download/tools-25c55ebbf92e951b05b067b0/qg-monitor -o "$RUNNER_TEMP/qg-monitor"
-          echo "5fe9b935ef6f8890ed36ec872a7d3d430abcd8dcc420193b07534a8a0c602665  $RUNNER_TEMP/qg-monitor" | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/yimnai-dev/qg-gate/releases/download/tools-81efa084ee1cfb3a3421d5e4/qg-monitor -o "$RUNNER_TEMP/qg-monitor"
+          echo "7284f210aa2a35d4287d1908b1c2b2a9a8ba22a5dea1e0516f5c777963bf1fbb  $RUNNER_TEMP/qg-monitor" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/qg-monitor"
           "$RUNNER_TEMP/qg-monitor" 2>&1 | tee "$RUNNER_TEMP/findings"
       - name: Commit verified checkpoints even if a different check failed
